@@ -1,6 +1,9 @@
 use clap::{builder::PossibleValue,Parser,ValueEnum};
 use passwords::PasswordGenerator;   
 use std::fmt::Display;
+use std::collections::HashMap;
+use std::fs;
+use std::io;
 
 //Using parser wasn't working here. After a ton of debugging, getting rid of Parser here makes it so the project would actually build
 //using cargo. It now runs becuase length is a custom value, and that needs all these from derive, rather than just Parser.
@@ -35,6 +38,18 @@ impl ValueEnum for Length {
     }
 }
 
+// Function to save the HashMap to a JSON file
+fn save_passwords(passes: &HashMap<&String, &String>, filename: &str) -> io::Result<()> {
+    // Convert the HashMap into a pretty-printed JSON string
+    let json_data = serde_json::to_string_pretty(passes)?;
+    
+    // Write the JSON string to the specified file
+    fs::write(filename, json_data)?;
+    
+    Ok(())
+}
+
+
 #[derive(Parser)]
 enum Command{
     Add{
@@ -60,8 +75,8 @@ enum Command{
         count: usize,
     },
     List{},
-    Remove{},
-    Show{},
+    Save{},
+
 }
 
 #[derive(Parser)]
@@ -73,6 +88,9 @@ struct Args{
 
 fn main(){
     let args: Args = Args::parse();
+    //hashmap that will store all of the passwords
+    let mut passes = HashMap::new();
+
     //match is basically a switch statment in rust.
     match args.command{
         Command::Add{
@@ -81,7 +99,13 @@ fn main(){
         password, 
         } => {
             //add command logic here.
+            let combined = format!("Username: {}, Password: {}", username.unwrap_or("No username provided".to_string()), password);
+            passes.insert(&service, &combined);
 
+            match save_passwords(&passes, "passwords.json") {
+                Ok(_) => println!("Password successfully saved to passwords.json!"),
+                Err(e) => eprintln!("Failed to save passwords: {}", e),
+            }
         }
         Command::Generate{ 
         
@@ -114,11 +138,10 @@ fn main(){
         }
         Command::List{
 
-        }=>{}
-        Command::Remove{
-
-        }=>{}
-        Command::Show{
+        }=>{
+            
+        }
+        Command::Save{
 
         }=>{}
 
